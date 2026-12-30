@@ -45,6 +45,16 @@ select{width:100%;min-height:52px;padding:0 14px;font:inherit;font-size:18px;fon
 .hint{margin:8px 0 26px;color:var(--soft);font-size:14px}
 footer{border-top:1px solid var(--line);padding-top:16px;color:var(--soft);font-size:13px}
 footer a{color:var(--ink)}
+@media (min-width:900px){
+  .wrap{max-width:1120px;padding:32px 32px 56px}
+  h1{font-size:60px;margin-top:36px}
+  .intro{font-size:20px}
+  select{max-width:420px}
+  #matches{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-bottom:18px}
+  .match{display:flex;flex-direction:column;margin:0}
+  .links{margin-top:auto}
+  .actions{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+}
 :focus-visible{outline:3px solid #7cc4ff;outline-offset:2px}
 </style>
 </head>
@@ -64,10 +74,10 @@ footer a{color:var(--ink)}
     <p class="zone" id="zone"></p>
     <div id="matches"></div>
     <p class="status" id="status" role="status"></p>
-    <button type="button" class="main" id="ics"></button>
-    <p class="hint" id="icsHint"></p>
-    <a class="cta" id="cta" href="https://tipmaster.de/account/de/signup"></a>
-    <p class="hint" id="ctaHint"></p>
+    <div class="actions">
+      <div><button type="button" class="main" id="ics"></button><p class="hint" id="icsHint"></p></div>
+      <div><a class="cta" id="cta" href="https://tipmaster.de/account/de/signup"></a><p class="hint" id="ctaHint"></p></div>
+    </div>
   </main>
   <footer><span id="foot"></span> <a id="src" href="https://digitalhub.fifa.com/asset/5e47cb18-859f-4402-8dcc-5da558f96999/FWWC27_Match_Schedule_11_12_2026.pdf"></a></footer>
   <noscript>Diese Seite braucht JavaScript. / This page needs JavaScript.</noscript>
@@ -89,7 +99,7 @@ const TEXT = {
     zone:z=>`Alle Uhrzeiten in deiner Ortszeit (${z}).`,days:n=>n>1?`Noch ${n} Tage bis zum ersten Spiel`:n===1?"Morgen geht es los":"",
     kick:"Anstoß",closes:"Tippschluss",closed:"Tippschluss vorbei",night:(a,b)=>`Nacht von ${a} auf ${b}`,plus:"Tore erhöhen",minus:"Tore verringern",goals:"Tore",
     clear:"Tipp löschen",google:"In Google Kalender",done:(n,m)=>`${n} von ${m} Spielen getippt`,saved:"Auf diesem Gerät gespeichert.",nosave:"Speichern ist in diesem Browser nicht möglich.",
-    ics:"Alle Termine in den Kalender",icsHint:"Eine Kalenderdatei mit allen drei Spielen. Sie erinnert dich eine Stunde vor Tippschluss.",
+    ics:"Kalenderdatei laden (alle 3 Spiele)",icsHint:"Öffne danach die Datei, um alle drei Termine hinzuzufügen. Sie enthält eine Erinnerung eine Stunde vor Tippschluss.",icsDone:"Datei geladen. Öffne sie, um die Termine hinzuzufügen.",
     cta:"Kostenlos bei TipMaster mitspielen",ctaHint:"Deine Tipps bleiben auf diesem Gerät. Sie werden nicht an TipMaster gesendet.",
     playoff:"Der Gegner steht nach den Play-offs Anfang März 2027 fest.",playoffOwn:"Ob dieses Team dabei ist, entscheidet sich in den Play-offs Anfang März 2027.",
     foot:"Konzept-Demo. Kein offizielles Angebot von TipMaster oder der FIFA. Keine Quoten, keine Wetten. Änderungen möglich.",src:"Anstoßzeiten: FIFA-Spielplan vom 11. Dezember 2026 (PDF)",
@@ -98,7 +108,7 @@ const TEXT = {
     zone:z=>`All times are in your local time (${z}).`,days:n=>n>1?`${n} days until the first match`:n===1?"It starts tomorrow":"",
     kick:"Kick-off",closes:"Tips close",closed:"Tips are closed",night:(a,b)=>`Night from ${a} to ${b}`,plus:"Add a goal",minus:"Remove a goal",goals:"Goals",
     clear:"Clear tip",google:"Add to Google Calendar",done:(n,m)=>`${n} of ${m} matches tipped`,saved:"Saved on this device.",nosave:"This browser can’t save your tips.",
-    ics:"Add all dates to my calendar",icsHint:"One calendar file with all three matches. It reminds you one hour before tips close.",
+    ics:"Download calendar file (all 3 matches)",icsHint:"Then open the file to add all three dates. It includes a reminder one hour before tips close.",icsDone:"File downloaded. Open it to add the dates.",
     cta:"Play free on TipMaster",ctaHint:"Your tips stay on this device. They are not sent to TipMaster.",
     playoff:"The opponent is decided in the play-offs in early March 2027.",playoffOwn:"The play-offs in early March 2027 decide whether this team is in.",
     foot:"Concept demo. Not an official TipMaster or FIFA product. No odds, no betting. Times may change.",src:"Kick-off times: FIFA match schedule, 11 December 2026 (PDF)",
@@ -181,11 +191,12 @@ function draw(){
   $("foot").textContent=T.foot;$("src").textContent=T.src; progress();
 }
 
+const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone; // so Google shows the same local time as this page
 const stamp = d => d.toISOString().replace(/[-:]|\.\d{3}/g,"");
 const pair = m => `${name(m.a)} – ${name(m.b)}`;
 const pageUrl = () => location.origin+location.pathname+`?team=${team}&lang=${lang}`;
 const body = m => {const t=tipOf(m);return [TEXT[lang].evBody,t&&TEXT[lang].evTip(t.join(":")),pageUrl()].filter(Boolean).join(" ")};
-function googleUrl(m){return "https://calendar.google.com/calendar/render?"+new URLSearchParams({action:"TEMPLATE",text:TEXT[lang].evTitle(pair(m)),dates:`${stamp(closing(m))}/${stamp(kickoff(m))}`,details:body(m),location:m.city})}
+function googleUrl(m){return "https://calendar.google.com/calendar/render?"+new URLSearchParams({action:"TEMPLATE",text:TEXT[lang].evTitle(pair(m)),dates:`${stamp(closing(m))}/${stamp(kickoff(m))}`,details:body(m),location:m.city,ctz:zone()})}
 const esc = s => s.replace(/[\\;,]/g,"\\$&").replace(/\n/g,"\\n");
 function fold(line){ // iCalendar lines may hold at most 75 bytes, not 75 characters
   const enc=new TextEncoder();let out="",row="",size=0;
@@ -201,11 +212,17 @@ function calendar(list){
 }
 $("ics").onclick=()=>{
   const url=URL.createObjectURL(new Blob([calendar(mine())],{type:"text/calendar;charset=utf-8"}));
-  const a=el("a",{href:url,download:`wm27-${team}.ics`});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+  const a=el("a",{href:url,download:`wm27-${team}.ics`});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);progress(TEXT[lang].icsDone);
 };
-$("team").onchange=e=>{team=e.target.value;store.set("team",team);address();draw()};
-document.querySelectorAll("[data-lang]").forEach(b=>b.onclick=()=>{lang=b.dataset.lang;store.set("lang",lang);address();draw()});
-function address(){try{history.replaceState(null,"",`?team=${team}&lang=${lang}`)}catch{}}
+// The choice is remembered on the device, so the address stays clean.
+// Only if the browser can't save anything does the choice stay in the address.
+function remember(){
+  const saved=store.set("team",team)&&store.set("lang",lang);
+  try{history.replaceState(null,"",saved?location.pathname:`?team=${team}&lang=${lang}`)}catch{}
+}
+$("team").onchange=e=>{team=e.target.value;remember();draw()};
+document.querySelectorAll("[data-lang]").forEach(b=>b.onclick=()=>{lang=b.dataset.lang;remember();draw()});
+if(location.search) remember();
 draw();
 </script>
 </body>
