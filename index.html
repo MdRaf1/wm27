@@ -173,7 +173,7 @@ function draw(){
   document.querySelectorAll("[data-lang]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.lang===lang));
   $("team").replaceChildren(...Object.keys(TEAMS).sort((a,b)=>name(a).localeCompare(name(b),lang)).map(c=>el("option",{value:c,textContent:name(c)})));
   $("team").value=team;
-  const list=mine(),days=Math.ceil((kickoff(list[0])-Date.now())/864e5);
+  const list=mine(),midnight=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate()),days=Math.round((midnight(kickoff(list[0]))-midnight(new Date()))/864e5);
   $("days").textContent=T.days(days);
   $("zone").textContent=T.zone(Intl.DateTimeFormat().resolvedOptions().timeZone)+(team.includes("_")?" "+T.playoffOwn:"");
   $("matches").replaceChildren(...list.map(card)); list.forEach(update);
