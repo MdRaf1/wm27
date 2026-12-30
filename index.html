@@ -4,7 +4,209 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>wm27</title>
+<meta name="description" content="Frauen-WM 2027: Wähle dein Team, tippe die drei Gruppenspiele und lass dich vor dem Tippschluss erinnern.">
+<meta name="theme-color" content="#0d1526">
+<title>Frauen-WM 2027: Tippe dein Team</title>
+<style>
+:root{--night:#0d1526;--panel:#17223a;--line:#2b3a5a;--ink:#f3f6fc;--soft:#b4c0d8;--gold:#ffc934;--tile:#060b16}
+*{box-sizing:border-box}
+body{margin:0;background:var(--night);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:560px;margin:0 auto;padding:20px 16px 40px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--soft);font-size:14px}
+.lang{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.lang button{min-width:48px;min-height:44px;border:0;background:none;color:var(--soft);font:inherit;font-weight:700;cursor:pointer}
+.lang button[aria-pressed=true]{background:var(--ink);color:var(--night)}
+h1{font-size:clamp(32px,9.5vw,46px);line-height:1.05;letter-spacing:-.02em;margin:22px 0 10px;text-wrap:balance}
+.intro{margin:0 0 22px;color:var(--soft)}
+label{display:block;font-weight:700;margin-bottom:6px}
+select{width:100%;min-height:52px;padding:0 14px;font:inherit;font-size:18px;font-weight:700;color:var(--night);background:var(--gold);border:0;border-radius:10px}
+.zone{margin:10px 0 18px;color:var(--soft);font-size:14px}
+.match{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.when{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--soft)}
+.when strong{display:block;color:var(--ink);font-size:17px}
+.night{display:block}
+.board{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 10px}
+.side{text-align:center;min-width:0}
+.name{display:flex;align-items:center;justify-content:center;min-height:46px;font-weight:700;line-height:1.2;overflow-wrap:anywhere}
+.mine .name{color:var(--gold)}
+.step{display:grid;grid-template-columns:46px 1fr 46px;align-items:center;background:var(--tile);border-radius:10px;overflow:hidden}
+.step button{height:64px;border:0;background:#22304f;color:var(--ink);font-size:26px;font-weight:700;cursor:pointer;touch-action:manipulation}
+.step output{font-size:40px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--gold);line-height:1}
+.step button:disabled{opacity:.35;cursor:not-allowed}
+.close{margin:0;font-size:15px}
+.close b{color:var(--gold)}
+.links{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:6px}
+.links a,.links button{display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;color:var(--ink);font:inherit;font-size:15px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.links button[hidden]{display:none}
+.status{min-height:24px;margin:4px 0 14px;font-weight:700}
+.main,.cta{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;padding:10px 16px;border-radius:10px;font:inherit;font-size:17px;font-weight:800;text-align:center;text-decoration:none;cursor:pointer}
+.main{border:0;background:var(--gold);color:var(--night)}
+.cta{border:2px solid var(--ink);color:var(--ink);background:none}
+.hint{margin:8px 0 26px;color:var(--soft);font-size:14px}
+footer{border-top:1px solid var(--line);padding-top:16px;color:var(--soft);font-size:13px}
+footer a{color:var(--ink)}
+:focus-visible{outline:3px solid #7cc4ff;outline-offset:2px}
+</style>
 </head>
-<body></body>
+<body>
+<div class="wrap">
+  <div class="top"><span id="days"></span>
+    <div class="lang" role="group" aria-label="Sprache / Language">
+      <button type="button" data-lang="de" lang="de" aria-label="Deutsch">DE</button>
+      <button type="button" data-lang="en" lang="en" aria-label="English">EN</button>
+    </div>
+  </div>
+  <main>
+    <h1 id="title">Frauen-WM 2027: Tippe dein Team</h1>
+    <p class="intro" id="intro"></p>
+    <label for="team" id="teamLabel">Dein Team</label>
+    <select id="team"></select>
+    <p class="zone" id="zone"></p>
+    <div id="matches"></div>
+    <p class="status" id="status" role="status"></p>
+    <button type="button" class="main" id="ics"></button>
+    <p class="hint" id="icsHint"></p>
+    <a class="cta" id="cta" href="https://tipmaster.de/account/de/signup"></a>
+    <p class="hint" id="ctaHint"></p>
+  </main>
+  <footer><span id="foot"></span> <a id="src" href="https://digitalhub.fifa.com/asset/5e47cb18-859f-4402-8dcc-5da558f96999/FWWC27_Match_Schedule_11_12_2026.pdf"></a></footer>
+  <noscript>Diese Seite braucht JavaScript. / This page needs JavaScript.</noscript>
+</div>
+<script src="matches.js"></script>
+<script>
+"use strict";
+const CLOSE_MIN = 10; // TipMaster closes tips 10 minutes before kick-off
+const TEAMS = {
+  AUS:["Australien","Australia"],ALG:["Algerien","Algeria"],ARG:["Argentinien","Argentina"],AUT_SLV:["Österreich oder El Salvador","Austria or El Salvador"],
+  BRA:["Brasilien","Brazil"],CAN:["Kanada","Canada"],CHN:["China","China"],CMR:["Kamerun","Cameroon"],COL:["Kolumbien","Colombia"],DEN:["Dänemark","Denmark"],
+  ENG:["England","England"],ESP:["Spanien","Spain"],FRA:["Frankreich","France"],GER:["Deutschland","Germany"],HAI_GHA:["Haiti oder Ghana","Haiti or Ghana"],
+  IRL:["Irland","Ireland"],ISL:["Island","Iceland"],ITA:["Italien","Italy"],JAM:["Jamaika","Jamaica"],JPN:["Japan","Japan"],KOR:["Südkorea","South Korea"],
+  MAR:["Marokko","Morocco"],MEX:["Mexiko","Mexico"],MWI:["Malawi","Malawi"],NED:["Niederlande","Netherlands"],NOR:["Norwegen","Norway"],NZL:["Neuseeland","New Zealand"],
+  PHI:["Philippinen","Philippines"],PRK:["Nordkorea","North Korea"],SWE:["Schweden","Sweden"],USA:["USA","USA"],VEN_RSA:["Venezuela oder Südafrika","Venezuela or South Africa"]
+};
+const TEXT = {
+  de:{title:"Frauen-WM 2027: Tippe dein Team",intro:"Wähle dein Team, tippe die drei Gruppenspiele und lass dich vor dem Tippschluss erinnern.",team:"Dein Team",
+    zone:z=>`Alle Uhrzeiten in deiner Ortszeit (${z}).`,days:n=>n>1?`Noch ${n} Tage bis zum ersten Spiel`:n===1?"Morgen geht es los":"",
+    kick:"Anstoß",closes:"Tippschluss",closed:"Tippschluss vorbei",night:(a,b)=>`Nacht von ${a} auf ${b}`,plus:"Tore erhöhen",minus:"Tore verringern",goals:"Tore",
+    clear:"Tipp löschen",google:"In Google Kalender",done:(n,m)=>`${n} von ${m} Spielen getippt`,saved:"Auf diesem Gerät gespeichert.",nosave:"Speichern ist in diesem Browser nicht möglich.",
+    ics:"Alle Termine in den Kalender",icsHint:"Eine Kalenderdatei mit allen drei Spielen. Sie erinnert dich eine Stunde vor Tippschluss.",
+    cta:"Kostenlos bei TipMaster mitspielen",ctaHint:"Deine Tipps bleiben auf diesem Gerät. Sie werden nicht an TipMaster gesendet.",
+    playoff:"Der Gegner steht nach den Play-offs Anfang März 2027 fest.",playoffOwn:"Ob dieses Team dabei ist, entscheidet sich in den Play-offs Anfang März 2027.",
+    foot:"Konzept-Demo. Kein offizielles Angebot von TipMaster oder der FIFA. Keine Quoten, keine Wetten. Änderungen möglich.",src:"Anstoßzeiten: FIFA-Spielplan vom 11. Dezember 2026 (PDF)",
+    evTitle:m=>`Tippschluss: ${m}`,evBody:"Anstoß ist 10 Minuten später.",evTip:t=>`Dein Tipp: ${t}.`},
+  en:{title:"Women’s World Cup 2027: Tip your team",intro:"Pick your team, tip its three group matches and get a reminder before tips close.",team:"Your team",
+    zone:z=>`All times are in your local time (${z}).`,days:n=>n>1?`${n} days until the first match`:n===1?"It starts tomorrow":"",
+    kick:"Kick-off",closes:"Tips close",closed:"Tips are closed",night:(a,b)=>`Night from ${a} to ${b}`,plus:"Add a goal",minus:"Remove a goal",goals:"Goals",
+    clear:"Clear tip",google:"Add to Google Calendar",done:(n,m)=>`${n} of ${m} matches tipped`,saved:"Saved on this device.",nosave:"This browser can’t save your tips.",
+    ics:"Add all dates to my calendar",icsHint:"One calendar file with all three matches. It reminds you one hour before tips close.",
+    cta:"Play free on TipMaster",ctaHint:"Your tips stay on this device. They are not sent to TipMaster.",
+    playoff:"The opponent is decided in the play-offs in early March 2027.",playoffOwn:"The play-offs in early March 2027 decide whether this team is in.",
+    foot:"Concept demo. Not an official TipMaster or FIFA product. No odds, no betting. Times may change.",src:"Kick-off times: FIFA match schedule, 11 December 2026 (PDF)",
+    evTitle:m=>`Tips close: ${m}`,evBody:"Kick-off is 10 minutes later.",evTip:t=>`Your tip: ${t}.`}
+};
+const $ = id => document.getElementById(id);
+const store = {
+  get(k,d){try{const v=localStorage.getItem("wm27."+k);return v===null?d:JSON.parse(v)}catch{return d}},
+  set(k,v){try{localStorage.setItem("wm27."+k,JSON.stringify(v));return true}catch{return false}}
+};
+const query = new URLSearchParams(location.search);
+const wanted = (query.get("team")||"").toUpperCase();
+let lang = ["de","en"].includes(query.get("lang")) ? query.get("lang") : store.get("lang", (navigator.language||"de").toLowerCase().startsWith("de") ? "de" : navigator.language ? "en" : "de");
+if(!TEXT[lang]) lang="de";
+let team = TEAMS[wanted] ? wanted : store.get("team","GER");
+if(!TEAMS[team]) team="GER";
+let tips = store.get("tips",{});
+if(!tips||typeof tips!=="object") tips={};
+
+const name = c => TEAMS[c][lang==="de"?0:1];
+const loc = () => lang==="de"?"de-DE":"en-GB";
+const fmt = (d,o) => new Intl.DateTimeFormat(loc(),o).format(d);
+const day = d => fmt(d,{weekday:"long",day:"numeric",month:"long"});
+const time = d => fmt(d,{hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+const weekday = d => fmt(d,{weekday:"long"});
+const kickoff = m => new Date(m.utc);
+const closing = m => new Date(kickoff(m)-CLOSE_MIN*60000);
+const isOpen = m => Date.now() < closing(m);
+const mine = () => MATCHES.filter(m=>m.a===team||m.b===team);
+const tipOf = m => Array.isArray(tips[m.n]) ? tips[m.n] : null;
+
+function el(tag,props={},...kids){const e=document.createElement(tag);for(const[k,v]of Object.entries(props)){if(k==="class")e.className=v;else if(k in e)e[k]=v;else e.setAttribute(k,v)}e.append(...kids);return e}
+
+function step(m,i,by){
+  if(!isOpen(m)){draw();return}
+  const t=(tipOf(m)||[0,0]).slice();
+  t[i]=Math.min(20,Math.max(0,t[i]+by));
+  tips[m.n]=t; save(m);
+}
+function save(m){const ok=store.set("tips",tips);update(m);progress(ok?TEXT[lang].saved:TEXT[lang].nosave)}
+function update(m){
+  const t=tipOf(m),open=isOpen(m);
+  [0,1].forEach(i=>{const o=$(`o${m.n}-${i}`);o.textContent=t?t[i]:"–";
+    $(`p${m.n}-${i}`).disabled=!open||(t&&t[i]>=20);$(`m${m.n}-${i}`).disabled=!open});
+  $(`c${m.n}`).hidden=!t||!open;
+  $(`g${m.n}`).href=googleUrl(m);
+}
+function progress(extra=""){const list=mine();$("status").textContent=TEXT[lang].done(list.filter(tipOf).length,list.length)+(extra?". "+extra:"")}
+
+function card(m){
+  const T=TEXT[lang],k=kickoff(m),c=closing(m),hour=Number(new Intl.DateTimeFormat("en-GB",{hour:"2-digit",hourCycle:"h23"}).format(k));
+  const when=el("div",{},el("strong",{textContent:day(k)}),`${T.kick} ${time(k)}`);
+  if(hour<6) when.append(el("span",{class:"night",textContent:T.night(weekday(new Date(k-864e5)),weekday(k))}));
+  const side=i=>{const code=i?m.b:m.a;return el("div",{class:"side"+(code===team?" mine":"")},el("div",{class:"name",textContent:name(code)}),
+    el("div",{class:"step",role:"group","aria-label":`${T.goals}: ${name(code)}`},
+      el("button",{type:"button",id:`m${m.n}-${i}`,textContent:"−","aria-label":`${T.minus}: ${name(code)}`,onclick:()=>step(m,i,-1)}),
+      el("output",{id:`o${m.n}-${i}`}),
+      el("button",{type:"button",id:`p${m.n}-${i}`,textContent:"+","aria-label":`${T.plus}: ${name(code)}`,onclick:()=>step(m,i,1)})))};
+  const close=el("p",{class:"close"});
+  if(isOpen(m)) close.append(`${T.closes}: `,el("b",{textContent:`${day(c)===day(k)?"":fmt(c,{weekday:"short"})+" "}${time(c)}`})); else close.append(el("b",{textContent:T.closed}));
+  const box=el("section",{class:"match","aria-label":`${name(m.a)} – ${name(m.b)}`},el("div",{class:"when"},when,el("span",{textContent:m.city})),el("div",{class:"board"},side(0),side(1)),close);
+  if((m.a+m.b).includes("_")&&!team.includes("_")) box.append(el("p",{class:"hint",style:"margin:6px 0 0",textContent:T.playoff}));
+  box.append(el("div",{class:"links"},el("a",{id:`g${m.n}`,target:"_blank",rel:"noopener",textContent:T.google}),
+    el("button",{type:"button",id:`c${m.n}`,textContent:T.clear,onclick:()=>{delete tips[m.n];save(m);$(`p${m.n}-0`).focus()}})));
+  return box;
+}
+function draw(){
+  const T=TEXT[lang];
+  document.documentElement.lang=lang; document.title=T.title;
+  document.querySelector("meta[name=description]").content=T.intro;
+  $("title").textContent=T.title;$("intro").textContent=T.intro;$("teamLabel").textContent=T.team;
+  document.querySelectorAll("[data-lang]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.lang===lang));
+  $("team").replaceChildren(...Object.keys(TEAMS).sort((a,b)=>name(a).localeCompare(name(b),lang)).map(c=>el("option",{value:c,textContent:name(c)})));
+  $("team").value=team;
+  const list=mine(),days=Math.ceil((kickoff(list[0])-Date.now())/864e5);
+  $("days").textContent=T.days(days);
+  $("zone").textContent=T.zone(Intl.DateTimeFormat().resolvedOptions().timeZone)+(team.includes("_")?" "+T.playoffOwn:"");
+  $("matches").replaceChildren(...list.map(card)); list.forEach(update);
+  $("ics").textContent=T.ics;$("icsHint").textContent=T.icsHint;$("cta").textContent=T.cta;$("cta").href=`https://tipmaster.de/account/${lang}/signup`;$("ctaHint").textContent=T.ctaHint;
+  $("foot").textContent=T.foot;$("src").textContent=T.src; progress();
+}
+
+const stamp = d => d.toISOString().replace(/[-:]|\.\d{3}/g,"");
+const pair = m => `${name(m.a)} – ${name(m.b)}`;
+const pageUrl = () => location.origin+location.pathname+`?team=${team}&lang=${lang}`;
+const body = m => {const t=tipOf(m);return [TEXT[lang].evBody,t&&TEXT[lang].evTip(t.join(":")),pageUrl()].filter(Boolean).join(" ")};
+function googleUrl(m){return "https://calendar.google.com/calendar/render?"+new URLSearchParams({action:"TEMPLATE",text:TEXT[lang].evTitle(pair(m)),dates:`${stamp(closing(m))}/${stamp(kickoff(m))}`,details:body(m),location:m.city})}
+const esc = s => s.replace(/[\\;,]/g,"\\$&").replace(/\n/g,"\\n");
+function fold(line){ // iCalendar lines may hold at most 75 bytes, not 75 characters
+  const enc=new TextEncoder();let out="",row="",size=0;
+  for(const ch of line){const n=enc.encode(ch).length;if(size+n>74){out+=row+"\r\n ";row="";size=1}row+=ch;size+=n}
+  return out+row;
+}
+function calendar(list){
+  const now=stamp(new Date()),L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//wm27//tips//"+lang.toUpperCase(),"CALSCALE:GREGORIAN","METHOD:PUBLISH"];
+  for(const m of list) L.push("BEGIN:VEVENT",`UID:wm27-match-${m.n}@mdraf1.github.io`,"DTSTAMP:"+now,"DTSTART:"+stamp(closing(m)),"DTEND:"+stamp(kickoff(m)),
+    "SUMMARY:"+esc(TEXT[lang].evTitle(pair(m))),"LOCATION:"+esc(m.city),"DESCRIPTION:"+esc(body(m)),
+    "BEGIN:VALARM","ACTION:DISPLAY","TRIGGER:-PT1H","DESCRIPTION:"+esc(TEXT[lang].evTitle(pair(m))),"END:VALARM","END:VEVENT");
+  L.push("END:VCALENDAR"); return L.map(fold).join("\r\n")+"\r\n";
+}
+$("ics").onclick=()=>{
+  const url=URL.createObjectURL(new Blob([calendar(mine())],{type:"text/calendar;charset=utf-8"}));
+  const a=el("a",{href:url,download:`wm27-${team}.ics`});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+};
+$("team").onchange=e=>{team=e.target.value;store.set("team",team);address();draw()};
+document.querySelectorAll("[data-lang]").forEach(b=>b.onclick=()=>{lang=b.dataset.lang;store.set("lang",lang);address();draw()});
+function address(){try{history.replaceState(null,"",`?team=${team}&lang=${lang}`)}catch{}}
+draw();
+</script>
+</body>
 </html>
